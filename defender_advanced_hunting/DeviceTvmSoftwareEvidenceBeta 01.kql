@@ -1,0 +1,7 @@
+DeviceTvmSoftwareEvidenceBeta 
+| where SoftwareName contains "axios"
+
+DeviceTvmSoftwareEvidenceBeta
+| where SoftwareName contains "axios"
+| summarize
+    DiskPaths = make_set(DiskPaths)
