@@ -1,0 +1,22 @@
+DeviceTvmSoftwareEvidenceBeta 
+| where SoftwareName contains "axios"
+
+DeviceTvmSoftwareEvidenceBeta
+| where SoftwareName contains "axios"
+| summarize
+    DiskPaths = make_set(DiskPaths)
+
+//show device name with DiskPaths and RegistryPaths
+DeviceTvmSoftwareEvidenceBeta
+| where SoftwareName contains "python"
+| summarize
+    DiskPaths = make_set(DiskPaths),
+    RegistryPaths = make_set(RegistryPaths)
+by DeviceId
+| join kind=leftouter (
+    DeviceInfo
+    | summarize arg_max(Timestamp, DeviceName) by DeviceId
+    | project DeviceId, DeviceName
+) on DeviceId
+| project DeviceName, DeviceId, DiskPaths, RegistryPaths
+| order by DeviceName asc
