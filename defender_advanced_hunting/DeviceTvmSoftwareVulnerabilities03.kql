@@ -1,0 +1,14 @@
+//list devices with software versions
+DeviceTvmSoftwareVulnerabilities
+| where SoftwareName contains "python"
+| where SoftwareVersion !startswith "3.15.3"
+| where SoftwareVersion !startswith "3.10"
+| where SoftwareVersion !startswith "3.5"
+| summarize
+    Versions = make_set(SoftwareVersion),
+    CVEs = make_set(CveId),
+    Severities = make_set(VulnerabilitySeverityLevel),
+    VulnerabilityCount = dcount(CveId)
+by DeviceName
+| order by VulnerabilityCount desc
+| project DeviceName, Versions
