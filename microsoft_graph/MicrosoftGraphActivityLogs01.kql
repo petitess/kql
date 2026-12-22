@@ -1,0 +1,19 @@
+//get api calls
+let spObjectId = "<object_id>";
+MicrosoftGraphActivityLogs
+| where TimeGenerated >= ago(7d)
+| where ServicePrincipalId == spObjectId
+| project TimeGenerated, RequestMethod,
+          Endpoint = tostring(split(RequestUri, "?")[0]),
+          ResponseStatusCode, RequestId
+| order by TimeGenerated desc
+
+//see when the service principal signed in
+let spObjectId = "<object_id>";
+AADServicePrincipalSignInLogs
+| where TimeGenerated >= ago(7d)
+| where ServicePrincipalId == spObjectId
+| where ResourceDisplayName =~ "Microsoft Graph"
+| project TimeGenerated, ServicePrincipalName, ResultType,
+          ResultDescription, ClientCredentialType, IPAddress, CorrelationId
+| order by TimeGenerated desc
