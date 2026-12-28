@@ -46,3 +46,8 @@ NTANetAnalytics
 | where (SrcIp == "10.1.1.1" and DestIp == "10.1.3.1") 
 | project TimeGenerated, FlowDirection, FlowStatus, AclRule, SrcIp, DestIp
 ```
+Convert a string with a comma to double, remove comma
+```kql
+WVDCheckpoints
+| where FreeSpaceGB = todouble(replace_string(tostring(Parameters.VHDFreeSpace), ",", "")) > 500
+```
