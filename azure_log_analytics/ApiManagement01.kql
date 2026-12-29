@@ -1,0 +1,30 @@
+//Gateway traffic and errors by API — last 24 hours
+AzureDiagnostics
+| where TimeGenerated >= ago(24h)
+| where ResourceProvider =~ "MICROSOFT.APIMANAGEMENT"
+| where ResourceGroup =~ "rg-apim-test-01" and Resource =~ "apim-test-abcd-01"
+| where Category == "GatewayLogs"
+| extend ApiId = tostring(column_ifexists("apiId_s", "")),
+         StatusCode = toint(column_ifexists("responseCode_d", "")),
+         LatencyMs = todouble(column_ifexists("totalTime_d", DurationMs))
+| summarize
+    LoggedRequests = count(),
+    HTTP4xx = countif(StatusCode between (400 .. 499)),
+    HTTP5xx = countif(StatusCode between (500 .. 599)),
+    P95LatencyMs = round(percentile(LatencyMs, 95), 1)
+  by ApiId
+| order by LoggedRequests desc
+
+//Latest gateway and WebSocket events
+AzureDiagnostics
+| where TimeGenerated >= ago(24h)
+| where ResourceProvider =~ "MICROSOFT.APIMANAGEMENT"
+| where ResourceGroup =~ "rg-apim-test-01" and Resource =~ "apim-test-abcd-01"
+| where Category in ("GatewayLogs", "WebSocketConnectionLogs")
+| top 50 by TimeGenerated desc
+
+//Used Protocols
+AzureDiagnostics
+| where TimeGenerated >= ago(240h)
+| where ResourceProvider =~ "MICROSOFT.APIMANAGEMENT"
+| distinct clientTlsCipherSuite_s
