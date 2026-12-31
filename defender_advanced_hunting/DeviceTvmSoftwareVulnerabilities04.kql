@@ -1,0 +1,44 @@
+let TargetDeviceId = "12345678aa15874df05fbb1552ef876118";
+let TargetAadDeviceId = "2345678-2b9e-4aad-8370-c94063e5a972";
+// Get all current vulnerabilities for the device, with risk and exploitability details
+DeviceTvmSoftwareVulnerabilities
+| where DeviceId == TargetDeviceId and AadDeviceId == TargetAadDeviceId
+| join kind=leftouter (
+    DeviceTvmSoftwareVulnerabilitiesKB
+    | project CveId, CvssScore, VulnerabilitySeverityLevel, IsExploitAvailable, VulnerabilityDescription, EpssScore, LastModifiedTime
+) on CveId
+| extend
+    Exploitability = case(IsExploitAvailable == 1, "Known Exploit", IsExploitAvailable == 0, "No Known Exploit", "Unknown"),
+    RiskLevel = case(VulnerabilitySeverityLevel == "Critical", "Critical",
+                     VulnerabilitySeverityLevel == "High", "High",
+                     VulnerabilitySeverityLevel == "Medium", "Medium",
+                     VulnerabilitySeverityLevel == "Low", "Low", "Unknown")
+| summarize
+    VulnerableSoftware = make_set(strcat(SoftwareVendor, " ", SoftwareName, " ", SoftwareVersion)),
+    CVEs = make_set(CveId),
+    SeverityLevels = make_set(VulnerabilitySeverityLevel),
+    MaxCvss = max(CvssScore),
+    MaxEpss = max(EpssScore),
+    Exploitabilities = make_set(Exploitability),
+    LastCveUpdate = max(LastModifiedTime),
+    Details = make_set(strcat("SW: ", SoftwareVendor, " ", SoftwareName, " ", SoftwareVersion, 
+                              " | CVE: ", CveId, 
+                              " | Severity: ", VulnerabilitySeverityLevel, 
+                              " | CVSS: ", tostring(CvssScore), 
+                              " | Exploitability: ", Exploitability,
+                              " | Description: ", VulnerabilityDescription))
+    by DeviceId, DeviceName, OSPlatform, AadDeviceId
+| project
+    DeviceId,
+    DeviceName,
+    OSPlatform,
+    AadDeviceId,
+    VulnerableSoftware,
+    SeverityLevels,
+    MaxCvss,
+    MaxEpss,
+    CVEs,
+    Exploitabilities,
+    LastCveUpdate,
+    Details
+| order by LastCveUpdate desc
