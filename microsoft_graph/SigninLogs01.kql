@@ -1,0 +1,13 @@
+AADNonInteractiveUserSignInLogs
+| where TimeGenerated  > ago(30m)
+// | where ResultSignature != "SUCCESS"
+| where UserPrincipalName == "karol@xyz.onmicrosoft.com"
+
+AADServicePrincipalSignInLogs
+| where ServicePrincipalName == "mg-xyz-root-01"
+
+AADManagedIdentitySignInLogs 
+
+AADNonInteractiveUserSignInLogs
+
+SigninLogs
